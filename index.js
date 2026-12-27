@@ -49,7 +49,12 @@ function i2p_redirect(details) {
 	};
 }
 
-browser.webRequest.onHeadersReceived.addListener(i2p_redirect, {urls: ['<all_urls>']}, ['blocking', 'responseHeaders']);
+browser.webRequest.onHeadersReceived.addListener(
+	i2p_redirect,
+	// Only the page itself: an image, script or frame with the header stays where it is
+	{urls: ['<all_urls>'], types: ['main_frame']},
+	['blocking', 'responseHeaders']
+);
 
 browser.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 	if (message.type === 'I2P_LOCATION_FOUND') {
