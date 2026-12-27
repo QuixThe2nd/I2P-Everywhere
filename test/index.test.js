@@ -28,6 +28,7 @@ function startExtension() {
 	const listeners = {};
 	const event = (name) => ({addListener: (listener) => { listeners[name] = listener; }});
 	const tabUpdates = [];
+	const logs = [];
 
 	const browser = {
 		webRequest: {
@@ -47,11 +48,12 @@ function startExtension() {
 	vm.runInNewContext(SOURCE, {
 		browser,
 		URL,
-		console: {log() {}}
+		console: {log: (...args) => { logs.push(args.join(' ')); }}
 	});
 
 	let nextTab = 1;
 	return {
+		logs,
 		// Where a response of this request type is redirected to, if anywhere
 		async respond(type, url = PAGE, i2p = I2P) {
 			const blocking = await listeners.headers({
@@ -110,5 +112,18 @@ for (const [name, url, i2p] of [
 
 		const extension = await startAndSettle();
 		assert.deepEqual(await extension.visit(url, i2p)(), NOT_REDIRECTED);
+	});
+}
+
+for (const address of ['', 'not a url', '/page', 'example.i2p', 'http://', 'http://[i2p/']) {
+	test(`ignores and logs the invalid address "${address}"`, async () => {
+		const beforeLoad = startExtension();
+		assert.deepEqual(await beforeLoad.visit(PAGE, address)(), NOT_REDIRECTED);
+		assert.match(beforeLoad.logs.join('\n'), /Invalid i2p-Location/);
+
+		const extension = await startAndSettle();
+		assert.deepEqual(await extension.visit(PAGE, address)(), NOT_REDIRECTED);
+		assert.match(extension.logs.join('\n'), /Invalid i2p-Location/);
+		assert.deepEqual(await extension.visit()(), REDIRECTED);
 	});
 }

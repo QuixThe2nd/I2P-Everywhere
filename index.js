@@ -14,8 +14,13 @@ function i2p_redirect(details) {
 	});
 	if (i2p_location_header === void 0) return;
 
-	// TODO: this may throw an error on an invalid URL... should that be caught?
-	var i2p_location = new URL(i2p_location_header.value);
+	var i2p_location;
+	try {
+		i2p_location = new URL(i2p_location_header.value);
+	} catch (e) {
+		console.log('Invalid i2p-Location uri: not a URL:', i2p_location_header.value);
+		return;
+	}
 
 	// The i2p-Location value must be a valid URL with http: or https: protocol and a .i2p hostname.
 	if (i2p_location.protocol !== 'http:' && i2p_location.protocol !== 'https:') {
