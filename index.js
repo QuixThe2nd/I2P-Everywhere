@@ -1,6 +1,11 @@
 'use strict';
 
 var browser = typeof browser !== 'undefined' ? browser : chrome;
+var enableRedirect = true;
+// Until the saved choice has loaded, enableRedirect is only the default and must not be acted on
+var stateLoaded = false;
+var toggleOnLoad = false;
+var lastSave = Promise.resolve();
 
 function validate_i2p_host(hostname) {
 	if (!/[^.]\.i2p$/.test(hostname))
@@ -9,10 +14,20 @@ function validate_i2p_host(hostname) {
 }
 
 function i2p_redirect(details) {
+	// If disabled, don't care to redirect
+	if (stateLoaded && !enableRedirect) return;
+
 	var i2p_location_header = details.responseHeaders.find(function (header) {
 		return header['name'].toLowerCase() == 'i2p-location';
 	});
 	if (i2p_location_header === void 0) return;
+
+	// Hold the page until the saved choice is known
+	if (!stateLoaded) {
+		return stateReady.then(function () {
+			return i2p_redirect(details);
+		});
+	}
 
 	var i2p_location;
 	try {
@@ -67,9 +82,71 @@ browser.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 			url: sender.tab.url,
 			responseHeaders: [{name: 'i2p-Location', value: message.i2pLocation}]
 		};
-		const redirect = i2p_redirect(details);
-		if (redirect) {
-			browser.tabs.update(sender.tab.id, {url: redirect.redirectUrl});
-		}
+		// i2p_redirect returns a promise while the saved choice is loading
+		Promise.resolve(i2p_redirect(details)).then(function (redirect) {
+			if (redirect) {
+				browser.tabs.update(sender.tab.id, {url: redirect.redirectUrl});
+			}
+		});
 	}
 });
+
+// Make sure correct icon and title (toolbar button tooltip) is shown
+function updateIcon() {
+	const state = enableRedirect ? 'enabled' : 'disabled';
+	browser.browserAction.setIcon({
+		path: {
+			19: 'icons/icon-' + state + '-19.png',
+			38: 'icons/icon-' + state + '-38.png'
+		}
+	});
+	browser.browserAction.setTitle({
+		// Screen readers can see the title
+		title: 'I2P Everywhere\n(' + (enableRedirect ? 'Enabled' : 'Disabled') + ' - Click to toggle)'
+	});
+}
+
+async function loadState() {
+	try {
+		const saved = await browser.storage.local.get('enableRedirect');
+		// Enabled unless the user turned it off
+		enableRedirect = saved.enableRedirect !== false;
+	} catch (e) {
+		console.error('Could not load the saved choice, redirects are enabled:', e);
+	}
+	stateLoaded = true;
+
+	if (toggleOnLoad) {
+		toggle();
+	} else {
+		updateIcon();
+	}
+}
+
+function saveState() {
+	// One write at a time, so an older write can't finish last and overwrite a newer choice
+	lastSave = lastSave.then(function () {
+		return browser.storage.local.set({enableRedirect: enableRedirect});
+	}).catch(function (e) {
+		console.error('Could not save the choice:', e);
+	});
+}
+
+function toggle() {
+	enableRedirect = !enableRedirect;
+	updateIcon();
+	saveState();
+}
+
+// On toolbar button click
+browser.browserAction.onClicked.addListener(function (tab) {
+	if (stateLoaded) {
+		toggle();
+	} else {
+		// Applied to the saved choice as soon as it has loaded
+		toggleOnLoad = !toggleOnLoad;
+	}
+});
+
+// Show proper icon and title once the saved choice is known
+var stateReady = loadState();
