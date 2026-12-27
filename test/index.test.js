@@ -104,7 +104,10 @@ for (const [name, url, i2p] of [
 	['the page is served over http', 'http://example.com/', I2P],
 	['the page is already an i2p site', 'https://other.i2p/', I2P],
 	['the target is not an i2p host', PAGE, 'https://example.org/'],
-	['the target is not http(s)', PAGE, 'ftp://example.i2p/']
+	['the target is not http(s)', PAGE, 'ftp://example.i2p/'],
+	['the target only ends in the letters "i2p"', PAGE, 'http://fooi2p/'],
+	['the target is a subdomain of a host that only ends in "i2p"', PAGE, 'http://www.fooi2p/'],
+	['the target has no name before ".i2p"', PAGE, 'http://.i2p/']
 ]) {
 	test(`does not redirect when ${name}`, async () => {
 		const beforeLoad = startExtension();
@@ -114,6 +117,11 @@ for (const [name, url, i2p] of [
 		assert.deepEqual(await extension.visit(url, i2p)(), NOT_REDIRECTED);
 	});
 }
+
+test('redirects a page whose own host only ends in the letters "i2p"', async () => {
+	const extension = await startAndSettle();
+	assert.deepEqual(await extension.visit('https://fooi2p/')(), REDIRECTED);
+});
 
 for (const address of ['', 'not a url', '/page', 'example.i2p', 'http://', 'http://[i2p/']) {
 	test(`ignores and logs the invalid address "${address}"`, async () => {

@@ -3,7 +3,7 @@
 var browser = typeof browser !== 'undefined' ? browser : chrome;
 
 function validate_i2p_host(hostname) {
-	if (!hostname.endsWith('i2p'))
+	if (!/[^.]\.i2p$/.test(hostname))
 		// I2P addresses dont follow a format due to their DNS address book system, so this is the only real validation I can think of
 		throw new URIError('not an i2p host:' + hostname);
 }
@@ -43,7 +43,7 @@ function i2p_redirect(details) {
 	}
 
 	// The webpage defining the i2p-Location header must not be an i2p site.
-	if (old_location.hostname.endsWith('i2p')) {
+	if (old_location.hostname.endsWith('.i2p')) {
 		console.log('Ignoring i2p-Location uri: already an i2p host:', old_location.hostname);
 		return;
 	}
