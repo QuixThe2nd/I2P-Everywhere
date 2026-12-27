@@ -10,6 +10,8 @@ Sites can announce their `.i2p` address with an `I2P-Location` header or meta ta
 
 This is a proposal modelled on Tor's [`Onion-Location`](https://community.torproject.org/onion-services/advanced/onion-location/), not an adopted standard, so very few sites support it so far.
 
+Click the toolbar button to turn redirects on or off (version 1.1 and later). Your choice is remembered after a browser restart.
+
 ## Add it to your site
 
 Send this header:
