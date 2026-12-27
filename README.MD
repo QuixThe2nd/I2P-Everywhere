@@ -37,6 +37,7 @@ This does *not* provide good privacy guarantees: the normal site is contacted fi
 
 ## You might also like
 
+- [NoJS on I2P](https://addons.mozilla.org/firefox/addon/nojs-on-i2p/) ([source](https://github.com/QuixThe2nd/NoJS-on-I2P)): blocks JavaScript on `.i2p` sites, except the ones you allow.
 - [Onion Everywhere](https://addons.mozilla.org/firefox/addon/onion-redirect/) ([source](https://github.com/QuixThe2nd/onion-everywhere)): opens the Tor version of a site when it offers one.
 - [Domain Redirector](https://addons.mozilla.org/firefox/addon/domain-redirector/): send any domain to another one with your own rules.
 
